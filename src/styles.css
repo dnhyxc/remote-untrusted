@@ -56,10 +56,11 @@ body {
 	--border: oklch(0.922 0.006 264.531);
 	--input: oklch(0.922 0.006 264.531);
 	--ring: oklch(0.708 0.022 261.325);
-	--theme-color: var(--primary);
+	/* 字面量墨色：border-theme/10 靠 color-mix(var(--theme-color))；勿用 var(--primary) 以免 Host 注入前/断链时失效 */
+	--theme-color: oklch(0.15 0.02 264.665);
 	--theme-background: var(--background);
 	--theme-border: var(--border);
-	--theme-textcolor: var(--foreground);
+	--theme-textcolor: oklch(0.15 0.02 264.665);
 	--theme-default: var(--primary-foreground);
 	--theme-foreground: var(--foreground);
 	--theme-secondary: var(--secondary);
@@ -90,10 +91,10 @@ body {
 	--border: oklch(1 0 0 / 10%);
 	--input: oklch(1 0 0 / 15%);
 	--ring: oklch(0.556 0.027 264.364);
-	--theme-color: var(--primary);
+	--theme-color: oklch(0.928 0.006 264.531);
 	--theme-background: var(--background);
 	--theme-border: var(--border);
-	--theme-textcolor: var(--foreground);
+	--theme-textcolor: oklch(0.985 0.002 247.839);
 	--theme-default: var(--primary-foreground);
 	--theme-foreground: var(--foreground);
 	--theme-secondary: var(--secondary);

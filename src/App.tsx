@@ -13,7 +13,8 @@ const PLUGIN_ID = 'untrustedDemo';
 
 /**
  * untrusted embed：对齐 remote-react-shadcn UI。
- * 主题靠本地 .dark；强调色靠 Host appearance 注入 --brand-accent*。
+ * 主题 / 强调色由 applyHostAppearance 写到 documentElement；此处勿再包一层 .dark，
+ * 否则 portal 到 body 的 Dialog/Sheet 与树内主题不同步，且 appearance 热更新会多余重渲染。
  */
 export default function App() {
 	const embedded = typeof window !== 'undefined' && window.parent !== window;
@@ -23,31 +24,32 @@ export default function App() {
 
 	useEffect(() => {
 		if (!embedded) return;
-		let cancelled = false;
-		void connectIframeHost(PLUGIN_ID)
+		const ac = new AbortController();
+		let disconnect: (() => void) | undefined;
+		void connectIframeHost(PLUGIN_ID, { signal: ac.signal })
 			.then((b: ConnectedBridge) => {
-				if (cancelled) return;
+				if (ac.signal.aborted) {
+					b.disconnect();
+					return;
+				}
+				disconnect = b.disconnect;
 				setBridge(b);
 				setTheme(b.appearance?.theme ?? b.api.theme);
 				b.onAppearanceChange((appearance: HostIframeAppearance) => {
-					setTheme(appearance.theme);
-					setBridge((prev) =>
-						prev
-							? {
-									...prev,
-									api: { ...prev.api, theme: appearance.theme },
-								}
-							: prev,
+					// 只更新展示用 theme；同值跳过，避免无意义整树渲染
+					setTheme((prev) =>
+						prev === appearance.theme ? prev : appearance.theme,
 					);
 				});
 			})
 			.catch((e) => {
-				if (!cancelled) {
-					setError(e instanceof Error ? e.message : String(e));
-				}
+				if (ac.signal.aborted) return;
+				if (e instanceof Error && e.message.includes('aborted')) return;
+				setError(e instanceof Error ? e.message : String(e));
 			});
 		return () => {
-			cancelled = true;
+			ac.abort();
+			disconnect?.();
 		};
 	}, [embedded]);
 
@@ -77,11 +79,9 @@ export default function App() {
 
 	return (
 		<div className="h-full min-h-0 w-full" data-theme={theme}>
-			<div className={theme === 'dark' ? 'dark h-full' : 'h-full'}>
-				<NavigationProvider initialPath="/info">
-					<AppRouter bridge={bridge} />
-				</NavigationProvider>
-			</div>
+			<NavigationProvider initialPath="/info">
+				<AppRouter bridge={bridge} />
+			</NavigationProvider>
 		</div>
 	);
 }

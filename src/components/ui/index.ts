@@ -37,8 +37,6 @@ export {
 
 export {
 	Sheet,
-	SheetPortal,
-	SheetOverlay,
 	SheetTrigger,
 	SheetClose,
 	SheetContent,
