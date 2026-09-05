@@ -4,6 +4,18 @@
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<title>remote-untrusted embed</title>
+		<!-- 握手前透明：透出 Host 的 theme-background，避免默认白底闪一下 -->
+		<script>
+			(function () {
+				if (window.parent === window) return;
+				document.documentElement.classList.add('embed-pending');
+				var s = document.createElement('style');
+				s.id = 'embed-pending-style';
+				s.textContent =
+					'html.embed-pending,html.embed-pending body,html.embed-pending #root{background:transparent!important}';
+				document.documentElement.appendChild(s);
+			})();
+		</script>
 	</head>
 	<body>
 		<div id="root"></div>

@@ -70,11 +70,8 @@ export default function App() {
 	}
 
 	if (!bridge) {
-		return (
-			<div className="text-muted-foreground box-border h-full p-5.5 text-sm">
-				正在连接 Host…
-			</div>
-		);
+		// 握手前保持空白透明，避免白底 +「连接中」文案再闪一次
+		return <div className="h-full w-full bg-transparent" aria-busy="true" />;
 	}
 
 	return (

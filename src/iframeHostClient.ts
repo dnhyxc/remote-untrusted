@@ -66,13 +66,22 @@ function rpc<T = unknown>(method: string, ...args: unknown[]): Promise<T> {
 
 let lastAppliedFp = '';
 
+/** 揭开 embed-pending：主题已就绪（或至少收到过 appearance） */
+function revealEmbedChrome() {
+	document.documentElement.classList.remove('embed-pending');
+	document.getElementById('embed-pending-style')?.remove();
+}
+
 /** Host 外观：按 darkClass 决定是否加 .dark；cssVars 用 <style !important> 注入 */
 export function applyHostAppearance(appearance: HostIframeAppearance) {
 	const root = document.documentElement;
 	const body = document.body;
 	const darkClass = appearance.darkClass ?? appearance.theme === 'dark';
 	const fp = `${appearance.theme}|${darkClass}|${JSON.stringify(appearance.cssVars)}`;
-	if (fp === lastAppliedFp) return false;
+	if (fp === lastAppliedFp) {
+		revealEmbedChrome();
+		return false;
+	}
 	lastAppliedFp = fp;
 
 	for (const name of STALE_THEME_VARS) {
@@ -120,6 +129,7 @@ export function applyHostAppearance(appearance: HostIframeAppearance) {
 	body.classList.toggle('dark', darkClass);
 	root.setAttribute('data-theme', appearance.theme);
 	root.style.colorScheme = appearance.theme;
+	revealEmbedChrome();
 	return true;
 }
 

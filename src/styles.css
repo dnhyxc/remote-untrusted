@@ -28,6 +28,13 @@ body {
 	font-family: ui-sans-serif, system-ui, sans-serif;
 }
 
+/* 与 index.html 内联脚本配合：Host 主题未到前保持透明，避免白屏闪烁 */
+html.embed-pending,
+html.embed-pending body,
+html.embed-pending #root {
+	background-color: transparent !important;
+}
+
 [data-radix-scroll-area-viewport] > div {
 	box-sizing: border-box;
 	width: 100%;
