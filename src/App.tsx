@@ -5,14 +5,13 @@ import {
 	connectIframeHost,
 	type ConnectedBridge,
 	type HostIframeAppearance,
-} from './iframeHostClient';
+} from '@/utils/iframeHostClient';
 import type { HostBridgeProps } from '@/types/host';
 import '@/styles.css';
 
 const PLUGIN_ID = 'untrustedDemo';
 
 /**
- * untrusted embed：对齐 remote-react-shadcn UI。
  * 主题 / 强调色由 applyHostAppearance 写到 documentElement；此处勿再包一层 .dark，
  * 否则 portal 到 body 的 Dialog/Sheet 与树内主题不同步，且 appearance 热更新会多余重渲染。
  */
