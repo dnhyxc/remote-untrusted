@@ -131,7 +131,8 @@ function InfoPage({ bridge }: InfoPageProps) {
 							</p>
 						</div>
 						<div className="flex shrink-0 flex-col items-end gap-2">
-							<Button
+							<div className='flex gap-2'>
+								<Button
 								variant="outline"
 								size="sm"
 								className="lucide-stroke-draw-hover shrink-0"
@@ -156,6 +157,7 @@ function InfoPage({ bridge }: InfoPageProps) {
 							>
 								回写主站
 							</Button>
+							</div>
 							{lastPing ? (
 								<span className="max-w-56 truncate text-xs text-muted-foreground">
 									{lastPing}
