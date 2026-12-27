@@ -28,6 +28,22 @@ const pending = new Map<
 	string,
 	{ resolve: (v: unknown) => void; reject: (e: Error) => void }
 >();
+const channelHandlers = new Map<string, Set<(data?: unknown) => void>>();
+const channelAskHandlers = new Map<
+	string,
+	(data?: unknown) => unknown | Promise<unknown>
+>();
+const channelSnapshots = new Map<string, unknown>();
+
+type ChannelOpts = { to?: string; timeoutMs?: number; scope?: 'plugin' };
+
+function channelKey(name: string, opts?: ChannelOpts) {
+	return opts?.scope === 'plugin' ? `plugin:${name}` : name;
+}
+
+function incomingChannelKey(name: string, scope: unknown) {
+	return scope === 'plugin' ? `plugin:${name}` : name;
+}
 
 function post(msg: unknown) {
 	window.parent.postMessage(msg, '*');
@@ -76,6 +92,46 @@ function buildBridge(
 				on: () => undefined,
 				off: () => undefined,
 				emit: () => undefined,
+			},
+			channel: {
+				get: (name, opts) => channelSnapshots.get(channelKey(name, opts)),
+				set: (name, payload, opts) => rpc('channel.set', name, payload, opts),
+				on: (name, handler, opts) => {
+					const key = channelKey(name, opts);
+					let set = channelHandlers.get(key);
+					if (!set) {
+						set = new Set();
+						channelHandlers.set(key, set);
+						void rpc('channel.on', name, opts);
+					}
+					set.add(handler);
+					return () => {
+						set.delete(handler);
+						if (set.size > 0) return;
+						channelHandlers.delete(key);
+						void rpc('channel.off', name, opts);
+					};
+				},
+				off: (name, handler, opts) => {
+					const key = channelKey(name, opts);
+					const set = channelHandlers.get(key);
+					if (!set) return;
+					set.delete(handler);
+					if (set.size > 0) return;
+					channelHandlers.delete(key);
+					void rpc('channel.off', name, opts);
+				},
+				request: (name, payload, opts) =>
+					rpc('channel.request', name, payload, opts),
+				handle: (name, handler, opts) => {
+					const key = channelKey(name, opts);
+					channelAskHandlers.set(key, handler);
+					void rpc('channel.handle', name, opts);
+					return () => {
+						channelAskHandlers.delete(key);
+						void rpc('channel.unhandle', name, opts);
+					};
+				},
 			},
 			ui: {
 				showToast: (o) => {
@@ -177,6 +233,37 @@ export function connectIframeHost(
 				if (appearance && applyHostAppearance(appearance)) {
 					appearanceHandler?.(appearance);
 				}
+				return;
+			}
+
+			if (data.type === 'channel' && typeof data.name === 'string') {
+				const envelope = data.data as { data?: unknown };
+				const key = incomingChannelKey(data.name, data.scope);
+				channelSnapshots.set(key, envelope?.data);
+				const set = channelHandlers.get(key);
+				if (!set) return;
+				for (const handler of set) handler(data.data);
+				return;
+			}
+
+			if (data.type === 'channel-ask' && typeof data.name === 'string') {
+				const handler = channelAskHandlers.get(
+					incomingChannelKey(data.name, data.scope),
+				);
+				const askId = typeof data.id === 'string' ? data.id : '';
+				void Promise.resolve()
+					.then(() => handler?.(data.data))
+					.then((value) => {
+						void rpc('channel.reply', askId, true, value);
+					})
+					.catch((e) => {
+						void rpc(
+							'channel.reply',
+							askId,
+							false,
+							e instanceof Error ? e.message : String(e),
+						);
+					});
 				return;
 			}
 

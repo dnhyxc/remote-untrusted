@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
 	Tooltip,
 	TooltipContent,
@@ -76,6 +76,18 @@ function InfoPage({ bridge }: InfoPageProps) {
 	const [sheetOpen, setSheetOpen] = useState(false);
 	const [selectedFramework, setSelectedFramework] = useState<string>("react");
 	const [selectedTheme, setSelectedTheme] = useState<string>("light");
+	const [lastPing, setLastPing] = useState("");
+
+	useEffect(() => {
+		const channel = bridge?.api.channel;
+		if (!channel) return;
+		const off = channel.on("demo.ping", (envelope) => {
+			setLastPing(JSON.stringify(envelope));
+		});
+		const current = channel.get("demo.ping");
+		if (current !== undefined) setLastPing(JSON.stringify(current));
+		return off;
+	}, [bridge]);
 
 	const theme = bridge?.api.theme ?? "light";
 	const locale = bridge?.api.locale ?? "zh-CN";
@@ -118,15 +130,38 @@ function InfoPage({ bridge }: InfoPageProps) {
 								{pluginVersion} · locale={locale} · theme={theme}
 							</p>
 						</div>
-						<Button
-							variant="outline"
-							size="sm"
-							className="lucide-stroke-draw-hover shrink-0"
-							onClick={handleHostToast}
-						>
-							<Info className="size-4" />
-							Host Toast
-						</Button>
+						<div className="flex shrink-0 flex-col items-end gap-2">
+							<Button
+								variant="outline"
+								size="sm"
+								className="lucide-stroke-draw-hover shrink-0"
+								onClick={handleHostToast}
+							>
+								<Info className="size-4" />
+								Host Toast
+							</Button>
+							<Button
+								variant="outline"
+								size="sm"
+								disabled={!bridge?.api.channel}
+								onClick={() =>
+									void bridge?.api.channel?.set(
+										"demo.pong",
+										{
+											at: Date.now(),
+										},
+										{ scope: "plugin" },
+									)
+								}
+							>
+								回写主站
+							</Button>
+							{lastPing ? (
+								<span className="max-w-56 truncate text-xs text-muted-foreground">
+									{lastPing}
+								</span>
+							) : null}
+						</div>
 					</div>
 				</header>
 
