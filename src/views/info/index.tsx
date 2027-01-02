@@ -77,16 +77,26 @@ function InfoPage({ bridge }: InfoPageProps) {
 	const [selectedFramework, setSelectedFramework] = useState<string>("react");
 	const [selectedTheme, setSelectedTheme] = useState<string>("light");
 	const [lastPing, setLastPing] = useState("");
+	const [userInfo, setUserInfo] = useState("");
 
 	useEffect(() => {
 		const channel = bridge?.api.channel;
 		if (!channel) return;
+		const offUserInfo = channel.on("userInfo", (envelope: any) => {
+			console.log('untrusted-on-userInfo', envelope)
+			setUserInfo(JSON.stringify(envelope?.data));
+		});
 		const off = channel.on("demo.ping", (envelope) => {
+			console.log("demo.ping----", envelope);
 			setLastPing(JSON.stringify(envelope));
 		});
 		const current = channel.get("demo.ping");
+		console.log("demo.ping current----", current);
 		if (current !== undefined) setLastPing(JSON.stringify(current));
-		return off;
+		return () => {
+			off();
+			offUserInfo();
+		};
 	}, [bridge]);
 
 	const theme = bridge?.api.theme ?? "light";
@@ -150,6 +160,7 @@ function InfoPage({ bridge }: InfoPageProps) {
 										"demo.pong",
 										{
 											at: Date.now(),
+											data: 'iframe-pong'
 										},
 										{ scope: "plugin" },
 									)
@@ -158,17 +169,19 @@ function InfoPage({ bridge }: InfoPageProps) {
 								回写主站
 							</Button>
 							</div>
-							{lastPing ? (
-								<span className="max-w-56 truncate text-xs text-muted-foreground">
-									{lastPing}
-								</span>
-							) : null}
 						</div>
 					</div>
 				</header>
 
 				<ScrollArea className="flex-1 min-h-0">
-					<div className="flex flex-col gap-4 p-5.5">
+					<div className="flex flex-col gap-4 p-5.5 pt-0">
+							{lastPing && <section className="rounded-md text-sm border border-theme/10 bg-theme-background p-4 shadow-sm">
+								{lastPing}
+							</section>}
+						{userInfo && <section className="rounded-md text-sm border border-theme/10 bg-theme-background p-4 shadow-sm">
+							{userInfo}
+						</section>}
+
 						<section className="rounded-md border border-theme/10 bg-theme-background p-4 shadow-sm">
 							<h2 className="mb-1 flex items-center gap-2 text-sm font-medium">
 								<Layers className="size-4 text-teal-500" />
